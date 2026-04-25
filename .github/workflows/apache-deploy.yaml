@@ -1,0 +1,42 @@
+# Create GitHub Actions workflow to install if required, deploy and verify Apache web server 
+name: Deploy Apache Web Server
+on:
+  push:
+    branches:
+      - main
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Check if Apache is installed
+        run: |
+          set -e
+          if ! command -v apache2 &> /dev/null; then
+            echo "Installing Apache..."
+            sudo apt update
+            sudo apt install -y apache2
+          else
+            echo "Apache already installed"
+          fi
+
+      - name: Start Apache
+        run: |
+          set -e
+          sudo systemctl start apache2
+          sudo systemctl enable apache2
+
+      - name: Deploy web files
+        run: |
+          set -e
+          sudo cp -r public-html/* /var/www/html/
+          sudo chown -R www-data:www-data /var/www/html/
+          sudo chmod -R 755 /var/www/html/
+
+      - name: Verify deployment
+        run: |
+          set -e
+          curl -f http://localhost/ > /dev/null
+          echo "Deployment verified successfully"
